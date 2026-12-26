@@ -2,10 +2,10 @@
 param([Parameter(Mandatory=$true)][string]$WindhawkFolder)
 $ErrorActionPreference='Stop'
 $from=(Resolve-Path -LiteralPath $WindhawkFolder).Path
-$to=Join-Path $PSScriptRoot 'dist\Dock'
+$to=Join-Path $PSScriptRoot 'dist\DockInputs'
 $engine='Engine\1.7.3'
 $store='AppData\Engine'
-if(Test-Path -LiteralPath $to){throw 'Existing dist\Dock. Use a fresh source directory.'}
+if(Test-Path -LiteralPath $to){throw 'Existing dist\DockInputs. Use a fresh source directory.'}
 $profile=Get-Content -Raw -Encoding UTF8 -LiteralPath "$PSScriptRoot\DockProfile.json"|ConvertFrom-Json
 $source=[IO.File]::ReadAllText("$PSScriptRoot\DockEngine.cs")
 $approved=@{}
@@ -13,13 +13,11 @@ $approved=@{}
 $modules=@()
 foreach($id in $approved.Keys){
     $config=Join-Path $from "$store\Mods\$id.ini"
-    if($id -like 'local@*' -and !(Test-Path -LiteralPath $config)){continue}
     $lines=[IO.File]::ReadAllLines($config)
     $dll=($lines|Where-Object {$_ -like 'LibraryFileName=*'}).Substring(16)
     if($dll -notmatch ('^'+[regex]::Escape($id)+'_[0-9.]+_\d+\.dll$')){throw "Unexpected filename for $id"}
     $binary=Join-Path $from "$store\Mods\64\$dll"
     if((Get-FileHash -LiteralPath $binary).Hash -ne $approved[$id]){
-        if($id -like 'local@*'){Write-Warning 'Skipping unmatched optional local module';continue}
         throw "Unsupported version of $id. See DOCK.md."
     }
     $targets=switch($id){
@@ -32,33 +30,23 @@ foreach($id in $approved.Keys){
     if($id -notlike 'local@*'){$ini+=$profile.$id.settings}
     $modules+=@{id=$id;path=$binary;ini=$ini}
 }
-if($modules.Count -lt 4){throw 'Missing modules'}
-foreach($arch in '32','64'){
-    $lib=Join-Path $from "$engine\$arch\windhawk.dll"
-    if((Get-AuthenticodeSignature -LiteralPath $lib).Status -ne 'Valid'){throw "Invalid signature for $arch"}
+if($modules.Count -ne 5){throw 'Missing modules'}
+foreach($dir in @("$store\Mods\64","Profiles\微光 Dock",$engine)){
+    New-Item -ItemType Directory -Path (Join-Path $to $dir) -Force | Out-Null
 }
-foreach($file in @("$engine\32\windhawk.dll","$engine\64\windhawk.dll","$engine\engine.ini")){
-    if(!$source.Contains((Get-FileHash -LiteralPath (Join-Path $from $file)).Hash)){throw "Unexpected build or settings in $file"}
+function Write-DockIni([string]$file,[string[]]$lines) {
+    [IO.File]::WriteAllText($file,($lines -join "`r`n")+"`r`n",[Text.Encoding]::Unicode)
 }
-$dirs=@("$store\ModsWritable\mod-task","$store\ModsWritable\mod-status","$store\Symbols","Profiles\微光 Dock")
-foreach($arch in '32','64'){$dirs+="$engine\$arch";$dirs+="$store\Mods\$arch"}
-foreach($d in $dirs){New-Item -ItemType Directory -Path (Join-Path $to $d) -Force|Out-Null}
-Copy-Item -LiteralPath "$from\$engine\engine.ini" -Destination "$to\$engine"
-@("","[Settings]","LoggingVerbosity=0","Include=explorer.exe|ShellExperienceHost.exe|ShellHost.exe|StartMenuExperienceHost.exe","Exclude=*","ThreadAttachExempt=","InjectIntoCriticalProcesses=0","InjectIntoIncompatiblePrograms=0","InjectIntoGames=0")|Set-Content -LiteralPath "$to\$store\settings.ini" -Encoding Unicode
-foreach($arch in '32','64'){
-    foreach($f in 'windhawk.dll','symsrv_windhawk.dll','msdia140_windhawk.dll','symsrv.yes'){
-        Copy-Item -LiteralPath "$from\$engine\$arch\$f" -Destination "$to\$engine\$arch"
-    }
-    foreach($f in 'libc++.whl','libunwind.whl','windhawk-mod-shim.dll'){
-        Copy-Item -LiteralPath "$from\$store\Mods\$arch\$f" -Destination "$to\$store\Mods\$arch"
-    }
-}
+Write-DockIni "$to\$engine\engine.ini" @("","[Storage]","Portable=1","AppDataPath=..\..\AppData\Engine")
+Write-DockIni "$to\$store\settings.ini" @("","[Settings]","LoggingVerbosity=0","Include=explorer.exe|ShellExperienceHost.exe|ShellHost.exe|StartMenuExperienceHost.exe","Exclude=*","ThreadAttachExempt=","InjectIntoCriticalProcesses=0","InjectIntoIncompatiblePrograms=0","InjectIntoGames=0")
 foreach($m in $modules){
     Copy-Item -LiteralPath $m.path -Destination "$to\$store\Mods\64"
-    $m.ini | Set-Content -LiteralPath "$to\$store\Mods\$($m.id).ini" -Encoding Unicode
+    Write-DockIni "$to\$store\Mods\$($m.id).ini" $m.ini
 }
 Copy-Item -LiteralPath "$to\$store\Mods\taskbar-icon-size.ini" -Destination "$to\Profiles\微光 Dock"
-'[Settings]','SafeMode=0'|Set-Content -LiteralPath "$to\AppData\settings.ini" -Encoding Unicode
-Write-Output 'Local profile ready. Review settings and run .\build.ps1 -LocalDock'
+Write-DockIni "$to\AppData\settings.ini" @('[Settings]','SafeMode=0')
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[IO.Compression.ZipFile]::CreateFromDirectory($to,"$PSScriptRoot\dist\DockModules.zip",[IO.Compression.CompressionLevel]::Optimal,$false,[Text.Encoding]::UTF8)
+Write-Output 'Five modules and clean settings ready. Run .\build.ps1 -LocalDock'
 
 

@@ -1,35 +1,51 @@
-# 可选的任务栏外观
+# 玻璃 Dock · 使用与构建
 
-首页实机图中的玻璃底栏沿用 Windows 原生任务栏。它把应用和托盘放在同一块背景上，并调整任务栏尺寸和弹窗位置。发布的 ZIP 只运行桌面面板，不会加载 Windhawk。
+[下载 Windows 11 便携版](https://github.com/SAKURAfan1023/LumaDesk/releases/download/v0.2.0/LumaDesk-0.2.0-windows.zip)，解压后打开 `LumaDesk.exe`，点击 **启用 Dock**。五个模块已经编译好，无需安装独立版 Windhawk。选 **暂不开启** 可只用桌面面板，之后从托盘的 **任务栏外观 → 启用磨砂任务栏** 开启。
 
-## 适用范围
+## 怎么用
 
-这是一条供开发者本地复现的实验性构建路径。它依赖指定版本的 Windhawk 便携目录和已编译的模块。不同的 Windows 版本、显示缩放和多屏布局可能影响位置。第三方模块会在 Windows 外壳进程中运行，存在外壳重启或样式失效的风险。请先阅读上游源码及许可，使用自己信任的文件。
+- 从主屏底部任务栏的上沿正中拖动，高度可在 52 至 96 间调整。向上放大，向下缩小，松手后写入设置。双击设为 68，拖动时右键取消。
+- 托盘的 **任务栏外观** 提供 60、68、72、80、88 和 96 六档。初始采用实机图的 80，图标大小 38。应用、托盘共用一块玻璃背景，保留 Windows 原生交互。
+- 选择 **恢复原任务栏（本次）** 暂停到下次启动，选择 **关闭任务栏美化** 则持续停用。切换时微光桌面会重新启动。
+- 如已有独立 Windhawk 运行，请先退出再启用 Dock。程序不会替你结束其他应用。
 
-| 依赖 | 已验证版本 | 用途 |
+## 首次启用和离线准备
+
+首次启用时，程序从 [Windhawk v1.7.3 官方发布页](https://github.com/ramensoftware/windhawk/releases/tag/v1.7.3) 下载约 11 MB 的 `windhawk_setup.exe`，仅作为数据包读取。程序校验 SHA-256，再从中提取 [14 个指定文件](https://github.com/SAKURAfan1023/LumaDesk/blob/v0.2.0/RuntimeFiles.txt)，不会启动安装器。组件缓存在 `%LOCALAPPDATA%\LumaDesk\Dock-0.2.0`，再次启动直接复用。
+
+如 GitHub 连接失败，可自行下载 [对应的官方原包](https://github.com/ramensoftware/windhawk/releases/download/v1.7.3/windhawk_setup.exe)，将其放到 `LumaDesk.exe` 旁并重试。请勿选用体积更大的 offline 安装包。引擎首次匹配系统版本时仍可能需要联网获取符号文件。
+
+官方原包 SHA-256 为 `5116CC1703384AAC88B8D7A3B57F172AEA5DA32B6DF7355FB2F8247D23813C8F`。
+
+## 兼容性与恢复
+
+适用 Windows 11 x64 主屏底部居中的原生任务栏。尺寸、混合 DPI、多屏、系统更新及其他外壳美化工具可能影响布局。模块会在 Windows 外壳进程中运行，存在样式失效或资源管理器重启的风险。配置限定在 explorer、ShellExperienceHost、ShellHost 和 StartMenuExperienceHost。请用普通用户权限启动。
+
+- 加载失败不会阻止桌面面板使用。若上次初始化异常中断，下次会先暂停 Dock。可从托盘重新启用。
+- 托盘不可用时，可在程序目录运行 `.\LumaDesk.exe --dock-off` 暂停本次外观。运行 `.\LumaDesk.exe --restore` 可恢复桌面并取消自启。
+- 若仍有旧样式残留，保存工作后注销并重新登录。要清理缓存，请退出微光后移走 `Dock-0.2.0` 目录，保留上一级的 `desktop.json`。
+
+## 内置模块与源码
+
+以下五个模块的二进制已随集成版提供，对应源文件保留原作者说明，随本版本按 GPLv3 提供。前四项出自 [Michael Maltsev（m417z）](https://github.com/m417z/my-windhawk-mods)，第五项为 LumaDesk 的本地模块。
+
+| 模块及对应源码 | 版本 | 用途 |
 | --- | --- | --- |
-| [Windhawk](https://github.com/ramensoftware/windhawk/tree/v1.7.3) | 1.7.3 便携版 | 运行模块 |
-| [Taskbar height and icon size](https://windhawk.net/mods/taskbar-icon-size) | 1.3.11 | 高度与图标 |
-| [Windows 11 Taskbar Styler](https://windhawk.net/mods/windows-11-taskbar-styler) | 1.11.2 | 玻璃外观与排列 |
-| [Shell Flyout Positions](https://windhawk.net/mods/shell-flyout-positions) | 1.4 | 快捷设置、日历等位置 |
-| [Windows 11 Notification Center Styler](https://windhawk.net/mods/windows-11-notification-center-styler) | 1.8 | 通知区域高度 |
-| [Luma Tray Anchor](luma-tray-anchor.wh.cpp) | 1.1，可选 | 隐藏图标与输入法弹窗定位 |
+| [Taskbar height and icon size](https://github.com/SAKURAfan1023/LumaDesk/blob/v0.2.0/taskbar-icon-size.wh.cpp) | 1.3.11 | 高度与图标 |
+| [Windows 11 Taskbar Styler](https://github.com/SAKURAfan1023/LumaDesk/blob/v0.2.0/windows-11-taskbar-styler.wh.cpp) | 1.11.2 | 玻璃外观与排列 |
+| [Shell Flyout Positions](https://github.com/SAKURAfan1023/LumaDesk/blob/v0.2.0/shell-flyout-positions.wh.cpp) | 1.4 | 快捷设置和日历位置 |
+| [Windows 11 Notification Center Styler](https://github.com/SAKURAfan1023/LumaDesk/blob/v0.2.0/windows-11-notification-center-styler.wh.cpp) | 1.8 | 通知区域高度 |
+| [Luma Tray Anchor](https://github.com/SAKURAfan1023/LumaDesk/blob/v0.2.0/luma-tray-anchor.wh.cpp) | 1.1 | 隐藏图标与输入法定位 |
 
-## 在本机构建
+[Windhawk 1.7.3](https://github.com/ramensoftware/windhawk/tree/v1.7.3) 为单独取得的上游运行环境，其中的第三方文件沿用各自许可。解压使用 Igor Pavlov 的 [LZMA SDK](https://www.7-zip.org/sdk.html) 26.06 公有领域 C# 解码代码。完整发布源码在 [v0.2.0](https://github.com/SAKURAfan1023/LumaDesk/tree/v0.2.0)。
 
-1. 将本仓库源码放到最终使用的目录，使用全新的源码副本。另行准备上表中的 Windhawk 便携目录及四个社区模块。安装版目录结构不适用。
-2. 将下方示例路径替换为自己的便携目录，在源码根目录执行构建。脚本会在 `dist\Dock` 中创建本地副本，并从 [DockProfile.json](DockProfile.json) 生成样式配置。
-3. 退出独立 Windhawk 和旧版微光桌面，再以普通用户身份运行 `dist\LumaDesk-Dock.exe`。该版本由微光桌面管理引擎，不能与独立 Windhawk 同时使用。
+## 开发者构建
+
+基础版执行 `.\build.ps1`。集成版可在全新源码目录中复用本机已经准备好的五个模块。脚本核对 DLL 摘要，从 `DockProfile.json` 生成干净配置，忽略用户的个性化设置。
 
 ```powershell
-.\PrepareDock.ps1 -WindhawkFolder 'D:\Tools\Windhawk'
+.\PrepareDock.ps1 -WindhawkFolder "$env:LOCALAPPDATA\LumaDesk\Dock-0.2.0"
 .\build.ps1 -LocalDock
 ```
 
-构建会记录本地 Dock 目录的绝对路径。移动目录后需重新构建。请勿提交 `dist`、本机配置或第三方二进制。上游代码见 [Windhawk](https://github.com/ramensoftware/windhawk) 与 [Windhawk Mods](https://github.com/ramensoftware/windhawk-mods)。
-
-## 故障与回退
-
-- 脚本检查引擎签名、特定文件和模块的 SHA-256。即使版本号相同，重新编译的二进制也可能不匹配。缺少或不匹配的可选本地模块会被跳过，这时隐藏图标或输入法面板可能偏离托盘。必需依赖不匹配时请使用基础版。
-- 在托盘的 **任务栏外观** 菜单中可以停用外观。也可以在构建目录运行 `.\dist\LumaDesk-Dock.exe --dock-off`。如仍有样式残留，保存工作后注销并重新登录。
-- 仅需桌面面板时，退出 Dock 版后运行普通 `LumaDesk.exe`。两个版本共用配置。
+输出为 `dist\LumaDesk.exe`。开发者也可以传入带有相同模块的 Windhawk 便携目录。重新编译模块时使用对应的 `.wh.cpp`、文件头中的编译参数及 Windhawk 1.7.3 的 x86-64 工具链。重新构建的二进制可能与已发布版本不同，需要审查后同步更新 `DockEngine.cs` 的模块清单。引擎版本、安装包摘要、解压布局和运行文件校验值共同锁定，升级时需要一起复查。

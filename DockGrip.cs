@@ -14,10 +14,10 @@ using System.Windows.Threading;
 // Micro-adjust the user's Windhawk profile. Preserve the installed module/version
 // and all its other preferences. Never replace either DLL or write during a drag.
 static class DockProfile {
-    const string Home=DockEngine.Root;
-    public const string Folder=Home+@"Profiles\微光 Dock\";
+    static readonly string Home=DockEngine.Root;
+    public static readonly string Folder=Home+@"Profiles\微光 Dock\";
     public const string FileName="taskbar-icon-size.ini";
-    public const string Active=Home+@"AppData\Engine\Mods\"+FileName;
+    public static readonly string Active=Home+@"AppData\Engine\Mods\"+FileName;
     public static int Height(double n){return 2*(int)Math.Round(Math.Max(52,Math.Min(96,n))/2,MidpointRounding.AwayFromZero);}
     public static int Icon(int height){return (height-4)/2;}
     public static int Width(int height){return Icon(height)+20;}
@@ -97,7 +97,7 @@ sealed class DockGrip:Window {
         Closed+=(s,e)=>{settle.Stop();tip.IsOpen=false;};
         settle.Tick+=(s,e)=>{
             settle.Stop();Align();
-            if(IsVisible&&wanted!=current)Desk.Notify("系统未应用新高度，请检查 Windhawk 尺寸模块。");
+            if(IsVisible&&wanted!=current)Desk.Notify("系统未应用新高度，请尝试退出微光桌面后重新打开。");
         };
     }
     void Idle(){tip.IsOpen=false;}
@@ -124,7 +124,7 @@ sealed class DockGrip:Window {
             DockProfile.Set(h);wanted=h;settle.Start();Data.Log("Dock request="+h);
         }catch(Exception ex){
             Data.Log("Dock save "+ex.Message);
-            Desk.Notify("未能写入，请检查 Windhawk 尺寸模块是否已开启。");
+            Desk.Notify("未能写入，请确认微光桌面可以写入本地配置。");
         }
     }
     void Align(){
@@ -159,9 +159,3 @@ sealed class DockGrip:Window {
     }
     void Suspend(){if(IsVisible){Idle();Hide();}}
 }
-
-
-
-
-
-

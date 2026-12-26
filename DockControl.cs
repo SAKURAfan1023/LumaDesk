@@ -12,6 +12,7 @@ static class DockControl {
     static readonly string[] requests={"--dock-on","--dock-off","--dock-settings"};
     static readonly EventWaitHandle[] signals=new EventWaitHandle[requests.Length];
     static int ticks;
+    static bool setupFailed;
     static Forms.ToolStripMenuItem menu;
     static string request;
     public static bool Connect(string[] args,bool fresh){
@@ -27,10 +28,11 @@ static class DockControl {
         try{
             if(DockEngine.Standalone()){Data.Log("Dock standalone detected");Desk.Notify("已由独立版管理任务栏。");return;}
             File.WriteAllText(dirty,"Startup check");
-            DockEngine.Start();ticks=0;
+            DockEngine.Start();ticks=0;setupFailed=false;
             Data.Log("Dock embedded 1.7.3 ready");
         }catch(Exception ex){
             Close();
+            setupFailed=ex is IOException||ex is InvalidDataException;
             Data.Log("Dock disabled "+ex.Message);
             Desk.Notify("任务栏外观未加载，桌面继续运行。"+ex.Message);
         }
@@ -58,6 +60,14 @@ static class DockControl {
         Desk.Stop(false);
     }
     static void Resume(){
+#if LOCAL_DOCK
+        if(Desk.Ending||DockEngine.Active)return;
+        if(DockEngine.Standalone()){Desk.Notify("请先退出已运行的 Windhawk，再从托盘启用 Dock。");return;}
+        if(setupFailed||!Directory.Exists(DockEngine.Root)){
+            DockWelcome.Show(()=>{setupFailed=false;Resume();},()=>File.WriteAllText(disabled,"Off"));
+            return;
+        }
+#endif
         File.Delete(disabled);
         Launch();
     }
@@ -91,7 +101,7 @@ static class DockControl {
                     try{if(DockEngine.Active)DockProfile.Set(n);}catch(Exception ex){Desk.Notify(ex.Message);}
                 }));
             }
-        }else items.Add("启用磨砂任务栏",null,(s,e)=>Desk.Later(Resume));
+        }else items.Add(setupFailed?"修复并启用 Dock":"启用磨砂任务栏",null,(s,e)=>Desk.Later(Resume));
     }
     static void Command(string cmd){
         if(cmd=="--dock-off")Pause(false);
@@ -111,10 +121,8 @@ static class DockControl {
         if(!File.Exists(disabled)){
             if(File.Exists(dirty))Desk.Notify("上次任务栏初始化未完成，已暂停。可从任务栏外观菜单重新启用。");
             else if(Directory.Exists(DockEngine.Root))Launch();
+            else Desk.Later(Resume);
         }
         if(request=="--dock-settings")Desk.Later(ShowMenu);
     }
 }
-
-
-
